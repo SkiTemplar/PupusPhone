@@ -1,3 +1,4 @@
+import { isAuthFailure } from './auth-failure.ts';
 import { SentenceChunker } from './chunker.ts';
 import { NarrationGate } from './narration-gate.ts';
 import type { ClaudeProcessHandlers } from './claude-process.ts';
@@ -47,7 +48,8 @@ interface Pending {
 
 const DEFAULT_BACKOFF = [500, 1000, 2000, 5000, 10000, 30000];
 const MSG_TURN_FAILED = 'No he podido terminar la orden.';
-const MSG_TIMEOUT = 'He tardado demasiado y lo he dejado.';
+const MSG_LOGIN_LOST = 'La sesión de Claude ha caducado. Abre los ajustes de PupusPhone y pulsa Iniciar sesión en Claude.';
+const MSG_TIMEOUT ='He tardado demasiado y lo he dejado.';
 const MSG_RESTARTED = 'El asistente se ha reiniciado, repíteme la orden.';
 
 /**
@@ -252,16 +254,19 @@ export class VoiceSession {
     this.crashes = 0;
     const turn = this.turn;
     if (!turn) return;
+    const isLoginLost = event.isError && isAuthFailure(event.text);
     if (!turn.cancelled) {
       this.speak(turn, turn.chunker.flush());
       this.say(turn, turn.gate.flush());
       if (event.isError) {
-        log.warn(`turn ${turn.id} ended with ${event.subtype}: ${event.text ?? ''}`);
+        log.warn(`turn ${turn.id} ended with ${isLoginLost ? 'a login failure' : event.subtype}: ${event.text ?? ''}`);
         turn.spoke = true;
-        this.opts.send({ type: 'error', id: turn.id, message: MSG_TURN_FAILED });
+        this.opts.send({ type: 'error', id: turn.id, message: isLoginLost ? MSG_LOGIN_LOST : MSG_TURN_FAILED });
       }
     }
     this.endTurn();
+    // A fresh process reads the credentials again: the next order works right after a new login.
+    if (isLoginLost) return this.replaceProcess(this.sessionId);
     this.startPending();
   }
 

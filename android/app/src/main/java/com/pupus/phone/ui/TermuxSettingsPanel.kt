@@ -45,6 +45,13 @@ class TermuxSettingsPanel(private val activity: Activity, private val settings: 
             activity.requestPermissions(arrayOf(TermuxRunCommand.PERMISSION), TERMUX_PERMISSION_REQUEST)
         }
         activity.findViewById<Button>(R.id.termuxSetupButton).setOnClickListener { copySetupCommand() }
+        activity.findViewById<Button>(R.id.claudeLoginButton).setOnClickListener { openClaudeLogin() }
+    }
+
+    /** Opens Termux on the Claude Code login; the reason is shown when it cannot be started. */
+    private fun openClaudeLogin() {
+        val result = launcher.openLogin(settings)
+        if (!result.isSent) Toast.makeText(activity, result.message, Toast.LENGTH_LONG).show()
     }
 
     /**

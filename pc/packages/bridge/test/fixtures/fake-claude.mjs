@@ -5,6 +5,7 @@
 //   "sordo"            stream slowly; ignores interrupts (forces kill + --resume)
 //   "crash"            exit(3) in the middle of the turn
 //   "falla"            error result (error_max_turns)
+//   "caducada"         login lost: `success` result flagged is_error with the CLI message
 //   "siguiente"        replay fixtures/turn-silent.jsonl (tool call, then the `[ok]` marker)
 //   anything else      replay fixtures/turn-launch.jsonl
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -54,6 +55,9 @@ function handleUser(text) {
     return setTimeout(() => process.exit(3), 20);
   }
   if (text.includes('falla')) return emit(result('error_max_turns'));
+  if (text.includes('caducada')) {
+    return emit({ ...result('success'), is_error: true, result: 'Failed to authenticate: OAuth session expired and could not be refreshed' });
+  }
   if (text.includes('siguiente')) {
     for (const line of fixture('turn-silent.jsonl').slice(1)) process.stdout.write(`${line}
 `);

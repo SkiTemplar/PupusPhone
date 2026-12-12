@@ -13,6 +13,10 @@ object TermuxRunCommand {
     const val PERMISSION = "com.termux.permission.RUN_COMMAND"
     const val EXTRA_COMMAND_PATH = "com.termux.RUN_COMMAND_PATH"
     const val EXTRA_BACKGROUND = "com.termux.RUN_COMMAND_BACKGROUND"
+    const val EXTRA_SESSION_ACTION = "com.termux.RUN_COMMAND_SESSION_ACTION"
+
+    /** TERMUX_SERVICE.VALUE_EXTRA_SESSION_ACTION_SWITCH_TO_NEW_SESSION_AND_OPEN_ACTIVITY. */
+    const val SESSION_ACTION_OPEN = "0"
     // A path inside Termux's private data, read by Termux itself: not our own files dir.
     @Suppress("SdCardPath")
     const val DEFAULT_SCRIPT_PATH ="/data/data/com.termux/files/home/PupusPhone/scripts/termux-start.sh"
@@ -51,10 +55,15 @@ object TermuxLaunchPolicy {
      * Script that stops the bridge, next to the start script: `…/termux-start.sh` becomes
      * `…/termux-stop.sh`. Null when the start script has another name (custom setup).
      */
-    fun stopScriptPath(startPath: String): String? {
+    fun stopScriptPath(startPath: String): String? = siblingScriptPath(startPath, STOP_SCRIPT)
+
+    /** Script that signs Claude Code in again (`…/termux-login.sh`), next to the start script. */
+    fun loginScriptPath(startPath: String): String? = siblingScriptPath(startPath, LOGIN_SCRIPT)
+
+    private fun siblingScriptPath(startPath: String, name: String): String? {
         val trimmed = startPath.trim()
         if (!isValidScriptPath(trimmed) || !trimmed.endsWith(START_SCRIPT)) return null
-        return trimmed.removeSuffix(START_SCRIPT) + STOP_SCRIPT
+        return trimmed.removeSuffix(START_SCRIPT) + name
     }
 
     /**
@@ -92,6 +101,7 @@ object TermuxLaunchPolicy {
 
     private const val START_SCRIPT = "termux-start.sh"
     private const val STOP_SCRIPT = "termux-stop.sh"
+    private const val LOGIN_SCRIPT = "termux-login.sh"
     private const val WS_PREFIX = 5
     private const val WSS_PREFIX = 6
     private const val MAX_OCTET = 255

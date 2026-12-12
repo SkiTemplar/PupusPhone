@@ -109,11 +109,13 @@ class TermuxLaunchPolicyTest {
             TermuxLaunchPolicy.stopScriptPath(TermuxRunCommand.DEFAULT_SCRIPT_PATH),
         )
         assertEquals("~/x/termux-stop.sh", TermuxLaunchPolicy.stopScriptPath(" ~/x/termux-start.sh "))
+        assertEquals("~/x/termux-login.sh", TermuxLaunchPolicy.loginScriptPath(" ~/x/termux-start.sh "))
     }
 
     @Test
     fun noStopScriptForCustomOrInvalidStartScripts() {
         assertNull(TermuxLaunchPolicy.stopScriptPath("/data/data/com.termux/files/home/bridge.sh"))
         assertNull(TermuxLaunchPolicy.stopScriptPath("termux-start.sh"))
+        assertNull(TermuxLaunchPolicy.loginScriptPath("/data/data/com.termux/files/home/bridge.sh"))
     }
 }

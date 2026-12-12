@@ -1,5 +1,6 @@
 package com.pupus.phone.voice
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -65,12 +66,41 @@ class TermuxLauncher(context: Context) {
         return send(stopPath, TermuxStatus.READY).isSent
     }
 
-    private fun send(scriptPath: String, status: TermuxStatus): TermuxLaunchResult {
+    /**
+     * "Iniciar sesión en Claude": runs scripts/termux-login.sh in a visible Termux session and
+     * brings Termux to the front. Works with the automatic start switched off. Never throws.
+     */
+    fun openLogin(settings: AppSettings): TermuxLaunchResult {
+        val status = TermuxLaunchPolicy.status(environment(settings).copy(isEnabled = true, bridgeUrl = LOOPBACK_URL))
+        if (status != TermuxStatus.READY) return failed(status, blockingMessage(status) ?: context.getString(R.string.termux_error_start))
+        val loginPath = TermuxLaunchPolicy.loginScriptPath(settings.termuxScriptPath)
+            ?: return failed(TermuxStatus.INVALID_PATH, context.getString(R.string.termux_error_path))
+        val result = send(loginPath, status, isBackground = false)
+        if (result.isSent) showTermux()
+        return result
+    }
+
+    /** Termux may not be allowed to open its own activity from the background: we open it. */
+    private fun showTermux() {
+        val intent = context.packageManager.getLaunchIntentForPackage(TermuxRunCommand.PACKAGE)
+        if (intent == null) {
+            Log.w(TAG, "Termux has no launch activity")
+            return
+        }
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "Cannot open Termux", e)
+        }
+    }
+
+    private fun send(scriptPath: String, status: TermuxStatus, isBackground: Boolean = true): TermuxLaunchResult {
         // Background: Termux runs the script in an app shell, without opening a terminal session.
         val intent = Intent(TermuxRunCommand.ACTION)
             .setClassName(TermuxRunCommand.PACKAGE, TermuxRunCommand.SERVICE)
             .putExtra(TermuxRunCommand.EXTRA_COMMAND_PATH, scriptPath.trim())
-            .putExtra(TermuxRunCommand.EXTRA_BACKGROUND, true)
+            .putExtra(TermuxRunCommand.EXTRA_BACKGROUND, isBackground)
+        if (!isBackground) intent.putExtra(TermuxRunCommand.EXTRA_SESSION_ACTION, TermuxRunCommand.SESSION_ACTION_OPEN)
         return try {
             if (context.startForegroundService(intent) == null) {
                 Log.e(TAG, "Termux RunCommandService not found")
@@ -100,5 +130,6 @@ class TermuxLauncher(context: Context) {
 
     private companion object {
         const val TAG = "PupusTermux"
+        const val LOOPBACK_URL = "ws://127.0.0.1/"
     }
 }

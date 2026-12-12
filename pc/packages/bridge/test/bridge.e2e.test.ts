@@ -99,6 +99,19 @@ describe('turns', () => {
     expect(phone.framesFor('u2').map((f) => f.type)).toEqual(['error', 'done']);
   });
 
+  it('says that the login was lost and restarts claude so a new login is picked up', async () => {
+    const mark = phone.frames.length;
+    phone.send({ type: 'utterance', id: 'auth', text: 'sesión caducada' });
+    await phone.waitDone('auth');
+    const frames = phone.framesFor('auth');
+    expect(frames.map((f) => f.type)).toEqual(['error', 'done']);
+    expect(frames[0]).toMatchObject({ message: expect.stringContaining('Iniciar sesión en Claude') });
+    await phone.waitFor((f) => f.type === 'ready', 5000, mark);
+    phone.send({ type: 'utterance', id: 'after-auth', text: 'abre maps' });
+    await phone.waitDone('after-auth');
+    expect(phone.framesFor('after-auth').some((f) => f.type === 'say')).toBe(true);
+  });
+
   it('answers an empty utterance with done immediately', async () => {
     phone.send({ type: 'utterance', id: 'e', text: '   ' });
     expect(await phone.waitDone('e')).toEqual({ type: 'done', id: 'e', durationMs: 0 });

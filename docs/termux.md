@@ -124,6 +124,7 @@ Android froze Termux or let the CPU sleep.
 | Bridge stops after a while | Battery *Unrestricted* and the brand notes above. |
 | Bridge keeps disconnecting, log shows `did not run for N s` | HyperOS freezes Termux: *App info › Battery saver › No restrictions* and *Autostart* for Termux. Check with `adb shell dumpsys power | grep termux`: the wake lock must not say `DISABLED`. |
 | Accessibility dies after swiping the app away (Xiaomi) | See *HyperOS kills the app when swiped from recents* below. |
+| Voice says *La sesión de Claude ha caducado* | *Ajustes › Conexión › Iniciar sesión en Claude*: it opens Termux on `claude auth login` (`scripts/termux-login.sh`). The bridge restarts Claude Code after that failure, so the next order uses the new login. The bridge log shows `ended with a login failure`. |
 | Voice says it cannot reach the phone | Device token changed in the app: use *Configurar Termux* again. |
 
 ### HyperOS kills the app when swiped from recents
