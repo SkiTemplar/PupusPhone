@@ -81,11 +81,24 @@ class OverlayButton(private val service: AccessibilityService) {
     private var dismissZone: DismissZone? = null
     private var isOverTarget = false
 
-    /** Dropped on the dismiss target: hidden until car mode starts again. */
-    private var isDismissed = false
+    private val settings = AppSettings(service)
 
-    /** Late events from the stopping service (e.g. IDLE after TTS) must not bring the bubble back. */
-    private var hasStoppedSinceDismiss = false
+    /**
+     * Dropped on the dismiss target: hidden until car mode starts again. Persisted, because the
+     * system kills the process and rebinds the service, which would bring the bubble back.
+     */
+    private var isDismissed = settings.isBubbleDismissed
+        set(value) {
+            if (field == value) return
+            field = value
+            settings.isBubbleDismissed = value
+        }
+
+    /**
+     * Late events from the stopping service (e.g. IDLE after TTS) must not bring the bubble back.
+     * A new process starts STOPPED, so a restored dismissal ends with the next car-mode start.
+     */
+    private var hasStoppedSinceDismiss = isDismissed
     private val listener = VoiceBus.Listener { newState, _ ->
         state = newState
         showing = showing.onVoiceState(newState, SystemClock.elapsedRealtime())

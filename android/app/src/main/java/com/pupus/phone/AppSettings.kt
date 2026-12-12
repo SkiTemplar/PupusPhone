@@ -93,12 +93,17 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_A11Y_WANTED, true)
         set(value) = prefs.edit().putBoolean(KEY_A11Y_WANTED, value).apply()
 
-    /** Script that Termux runs through RUN_COMMAND; blank falls back to the default path. */
+    /** Bubble dropped on the dismiss target: stays hidden across process restarts until car mode starts. */
+    var isBubbleDismissed: Boolean
+        get() = prefs.getBoolean(KEY_BUBBLE_DISMISSED, false)
+        set(value) = prefs.edit().putBoolean(KEY_BUBBLE_DISMISSED, value).apply()
+
     /** Apps over which the car-mode bubble stays small (it would cover the map). Comma separated. */
     var navigationPackages: String
         get() = prefs.getString(KEY_NAVIGATION_APPS, null) ?: BubbleSizePolicy.DEFAULT_NAVIGATION_PACKAGES.joinToString(", ")
         set(value) = prefs.edit().putString(KEY_NAVIGATION_APPS, BubbleSizePolicy.parsePackages(value).joinToString(", ")).apply()
 
+    /** Script that Termux runs through RUN_COMMAND; blank falls back to the default path. */
     var termuxScriptPath: String
         get() = prefs.getString(KEY_TERMUX_SCRIPT, null)?.takeIf { it.isNotBlank() } ?: TermuxRunCommand.DEFAULT_SCRIPT_PATH
         set(value) = prefs.edit().putString(KEY_TERMUX_SCRIPT, value.trim()).apply()
@@ -119,6 +124,7 @@ class AppSettings(context: Context) {
         const val KEY_MIN_MEDIA = "min_media_volume_percent"
         const val KEY_SILENT_TONE = "silent_done_tone"
         const val KEY_NAVIGATION_APPS = "navigation_packages"
+        const val KEY_BUBBLE_DISMISSED = "bubble_dismissed"
         val TOKEN_LOCK = Any()
     }
 }
